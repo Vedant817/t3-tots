@@ -51,13 +51,13 @@ goes to its manifest `dest` (tools/windows/t3ctl.cmd becomes t3ctl.cmd)."""
 import concurrent.futures, difflib, hashlib, json, os, pathlib, re, shutil, sys, time, unicodedata, urllib.error, urllib.request
 REPO = "Deepusleepy/t3-tots"; PIN = "v1.5.7"
 PINNED = {
- "tools/t3q.py": ["t3q.py", "0d50a8f0ddd225a3c6f7413aa33bf082f33055397cc8570602b0f67d8bab77f8"],
- "tools/thread-match.js": ["thread-match.js", "be6089ae60f0b150582b118f81125d01fad39241251f5418ed390b198d35e28c"],
- "tools/t3ctl": ["t3ctl", "327176a5bcff08ac1a4486a0817a398fd2cd7b8a96e10081982f117c8a38b25e"],
+ "tools/t3q.py": ["t3q.py", "9767c2afdfee1af0821b99041a07e39e7c2aec7b0a1ea60bc5a5c04cdc98b124"],
+ "tools/thread-match.js": ["thread-match.js", "f21cd586fb32475977e1367cb2e6a816fd710eed2ed529aa974f1d6e7587b9d8"],
+ "tools/t3ctl": ["t3ctl", "8b65b2fba9a119f1ba883e0713bf8d89538b4fb081c92df1b52d91d3af9c4871"],
  "tools/windows/t3ctl.cmd": ["t3ctl.cmd", "b53d3a36313f6d78c4feeba028823c836b3e64e3b42a5b33ea4a6fe73be30d6e"],
- "tools/t3listen": ["t3listen", "f5c04ed60cfc6786d8d73ad520dd7da86f342b10a354346165beeb81035859b2"],
+ "tools/t3listen": ["t3listen", "a7efd1379c027fa2315ed2d41b638dc7a6b6d080964b942ca5e4782addcedadf"],
  "tools/windows/t3listen.cmd": ["t3listen.cmd", "2a818c7c0471268de6b065ac20e08ff849a6262d07752160ee651a29286abcf5"],
- "tools/export.js": ["export.js", "2e190f989f32211c21e9ca87d4302393c9468382eb9ac41bf592fed774caa60a"],
+ "tools/export.js": ["export.js", "bebff0e5c0b36307d336f897708029d258e5287ccd6843e70c2f71c05959b733"],
  "tools/survey.js": ["survey.js", "00fd2629ca3d08dce4f07bd9ad3ff6aab1898e9dbdeaa3b99ce3de69b7682a3c"],
  "tools/t3ui": ["t3ui", "221951527b7250375dc97ec63fababa09e693b3af0e5ae1132d42aee67f2b23f"],
  "tools/macos/ui-dump.applescript": ["ui-dump.applescript", "c27003dd85b3ff3a67163b598d4afad1c1d09629f8f6ff5370bd1d69f5f16db1"],
@@ -65,8 +65,8 @@ PINNED = {
  "tools/macos/ui-model.applescript": ["ui-model.applescript", "518c532b196b75ac68268ac7276ce35bed22953958d27730fb61c12317a146ae"],
  "tools/macos/ui-press.applescript": ["ui-press.applescript", "2f53685d1eaac38d3e8b68e33d861d3c4297f57d8b30a56229392ed6a78ff858"],
  "tools/macos/ui-type.applescript": ["ui-type.applescript", "f1ca66a2352ad71fdcd213d11a5eb0ba8668f35511050d66901d542106e44125"],
- "tools/cleanup/scan.py": ["cleanup/scan.py", "c4daa65d5a0f33306ab375c8ac24f7df0761370afb73498584361ffc535ceaa0"],
- "tools/cleanup/make_report.py": ["cleanup/make_report.py", "b2de24b41a297578a3734dfc3bfa89e2eda67004f4e0dd9200b6fa0c33f54ebe"],
+ "tools/cleanup/scan.py": ["cleanup/scan.py", "9b7c5d14a7cb5e420c55e78c449d09d4b455423e50a8b053126a9e4b7f925bb8"],
+ "tools/cleanup/make_report.py": ["cleanup/make_report.py", "f10379323582d8891c5f1b8963d6b134642d7bba186864ee8164154854788e85"],
  "tools/report/report.py": ["report/report.py", "fd11d8b2e03016490504d54864b5b07b60bf002bc644ce1ee194e23d71e72a9f"]
 }
 DST = pathlib.Path(os.environ.get("T3TOTS_DST", "/workspace/t3-tots-tools"))
@@ -112,25 +112,12 @@ def safe_sha(value, what):
     if not isinstance(value, str) or not SAFE_SHA.fullmatch(value):
         sys.exit(f"BAD_MANIFEST: unsafe {what} {value!r} - nothing installed")
     return value
-def safe_tag(tag):  # a release tag becomes a path component (SYNC/<tag>, backup stamps): one component, never a traversal
-    if not isinstance(tag, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}", tag or ""):
-        sys.exit(f"BAD_TAG: unsafe release tag {tag!r} - nothing written")
-    return tag
-def safe_id(sid):  # a skill id from a plan/CLI becomes a path component under LIVE/SYNC: same single-component rule
-    if not isinstance(sid, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}", sid or ""):
-        sys.exit(f"BAD_ID: unsafe skill id {sid!r} - nothing written")
-    return sid
 def tools(m):
     out = []
     for f in m["files"]:
         if f.get("kind", "tool") != "tool": continue
         p = safe_rel(f.get("path"), "path")
         out.append({**f, "path": p, "dest": safe_rel(f.get("dest", p), "dest"), "sha256": safe_sha(f.get("sha256"), "sha256")})
-    seen_paths, seen_dests = set(), set()  # duplicates would silently last-win in install_box's dicts and drop a file
-    for f in out:
-        if f["path"] in seen_paths: sys.exit(f"BAD_MANIFEST: duplicate path {f['path']} - nothing installed")
-        if f["dest"] in seen_dests: sys.exit(f"BAD_MANIFEST: duplicate dest {f['dest']} - nothing installed")
-        seen_paths.add(f["path"]); seen_dests.add(f["dest"])
     return out
 def fetch_many(tag, paths, reader=None):
     rd = reader or (lambda p: fetch(tag, p))
@@ -139,7 +126,6 @@ def fetch_many(tag, paths, reader=None):
     with concurrent.futures.ThreadPoolExecutor(max_workers=min(8, len(paths))) as ex:
         return dict(zip(paths, ex.map(rd, paths)))
 def install_box(tag, mb):
-    tag = safe_tag(tag)
     m = json.loads(mb)
     if m.get("version") != tag: sys.exit(f"MANIFEST_MISMATCH: {tag} manifest says {m.get('version')} - nothing installed")
     want = {f["path"]: [f["dest"], f["sha256"]] for f in tools(m)}
@@ -259,7 +245,6 @@ def merge3(base, yours, theirs):  # your edit and the release's change in one te
     return out + base[pos:]
 pick = lambda o, a, b: (b, True) if a == o else (a, True) if b == o or a == b else (None, False)  # one field, three ways
 def backup(tag, files):  # copies of live skills in a folder of their own -> that folder, or None when there was nothing to copy
-    safe_tag(tag)
     if not files: return None
     root = SYNC / "backups"; root.mkdir(parents=True, exist_ok=True); stamp = f"{tag}-{time.strftime('%Y%m%d-%H%M%S')}"
     for n in range(1000):
@@ -279,9 +264,7 @@ def rel_skills(tag, src=None):  # the tag's t3-* skills, each verified against t
         p = safe_rel(f.get("path"), "path")
         want_sha = safe_sha(f.get("sha256"), "sha256")
         sid = dest.split("/")[0]
-        if not sid.startswith("t3-"): continue
-        if dest != sid + "/SKILL.md": sys.exit(f"BAD_MANIFEST: skill {sid} dest {dest} is not {sid}/SKILL.md - nothing written")  # a multi-file t3 skill must fail loudly here, not silently never reach the box
-        if any(s == sid for s, _, _ in items): sys.exit(f"BAD_MANIFEST: duplicate skill {sid} - nothing written")
+        if not sid.startswith("t3-") or dest != sid + "/SKILL.md": continue
         items.append((sid, p, want_sha))
     fetched = fetch_many(tag, [p for _, p, _ in items], reader=rd)
     rel, bad = {}, []
@@ -292,7 +275,6 @@ def rel_skills(tag, src=None):  # the tag's t3-* skills, each verified against t
     if bad: sys.exit("HASH_MISMATCH " + " ".join(bad) + " - nothing written")
     return m, rel
 def skills(tag, write=False, show=None, placeholders=False, base=None, base_src=None):
-    tag = safe_tag(tag)  # before anything reads SYNC/<tag> (the --write path rmtree's it)
     if not LIVE.is_dir():
         print(f"skills: no live skills folder at {LIVE} (not Grok Bot). Other agents: node t3ctl skills install --to <dir>"); return
     m, rel = rel_skills(tag, SRC)
@@ -452,7 +434,7 @@ elif cmd == "recheck":  # right before applying a plan: was any live skill chang
     need_args(args, 2, "recheck DIR [ID...]")
     out = pathlib.Path(args[1]); plan = json.loads((out / "PLAN.json").read_text("utf-8")); only = set(args[2:]); moved = []
     for e in plan["apply_in_order"] + plan["ask_the_owner"]:
-        f = LIVE / safe_id(e["id"]) / "SKILL.md"
+        f = LIVE / e["id"] / "SKILL.md"
         if (only and e["id"] not in only) or "live" not in e: continue
         if not f.is_file() or digest(e["id"], norm(skill_text(f))) != e["live"]: moved.append(f)
     if not moved: print(f"OK nothing changed since this plan was made ({out})"); sys.exit(0)
@@ -461,7 +443,7 @@ elif cmd == "recheck":  # right before applying a plan: was any live skill chang
     sys.exit(1)
 elif cmd in ("rebase", "keep"):
     need_args(args, 3, f"{cmd} ID TAG")
-    sid, t = safe_id(args[1]), safe_tag(args[2]); f = SYNC / t / f"{sid}.new.json"  # the release's copy of this skill, as --write prepared it
+    sid, t = args[1], args[2]; f = SYNC / t / f"{sid}.new.json"  # the release's copy of this skill, as --write prepared it
     try: e = json.loads(f.read_text("utf-8")); new = digest(sid, (e["name"], e["description"], e["body"].strip("\n")))
     except Exception: new = None
     st = load_state()
