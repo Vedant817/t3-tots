@@ -172,6 +172,53 @@ class Fetcher(unittest.TestCase):
         self.assertEqual((mac / "manifest.json").read_bytes(), (ROOT / "manifest.json").read_bytes())
         self.assertEqual((mac / "VERSION").read_text().strip(), MANIFEST["version"])
 
+    def test_emitted_posix_script_rejects_a_tampered_download_and_cleans_staging(self):
+        if not shutil.which("curl") or not SH: self.skipTest("no curl/sh")
+        run(self.f, "box", "--from", str(ROOT), dst=self.dst)
+        base = self.tmp / "rawbase"; shutil.copytree(ROOT / "tools", base / "tools"); shutil.copy(ROOT / "manifest.json", base)
+        (base / "tools" / "t3q.py").write_text("tampered\n")
+        dest = self.tmp / "lin-tampered"
+        sh = run(self.f, "emit", "linux", dest.as_posix(), dst=self.dst, env={"T3TOTS_RAW_BASE": base.as_uri() + "/"}).stdout
+        r = subprocess.run([SH, "-c", sh], capture_output=True, text=True)
+        self.assertNotEqual(r.returncode, 0, r.stdout + r.stderr); self.assertIn("HASH_MISMATCH", r.stdout + r.stderr)
+        self.assertFalse((dest / "VERSION").exists()); self.assertFalse((dest / "t3ctl").exists())
+        self.assertFalse((dest / ".t3tots-staging").exists(), "staging is removed on failure")
+
+    def test_emitted_windows_script_runs_under_pwsh(self):
+        pwsh = shutil.which("pwsh") or shutil.which("powershell")
+        if not pwsh: self.skipTest("no pwsh/powershell on PATH")
+        run(self.f, "box", "--from", str(ROOT), dst=self.dst)
+        dest = self.tmp / "win-emit"
+        script = run(self.f, "emit", "windows", dest.as_posix(), dst=self.dst, env={"T3TOTS_RAW_BASE": ROOT.as_uri() + "/"}).stdout
+        self.assertIn("DownloadFileTaskAsync", script)
+        sp = self.tmp / "emit.ps1"; sp.write_text(script)
+        r = subprocess.run([pwsh, "-NoProfile", "-File", str(sp)], capture_output=True, text=True, timeout=300)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr); self.assertIn("files verified", r.stdout)
+        self.assertEqual(sha((dest / "t3ctl.cmd").read_bytes()), [f["sha256"] for f in TOOLS if f["dest"] == "t3ctl.cmd"][0])
+        self.assertEqual((dest / "VERSION").read_text().strip(), MANIFEST["version"])
+        self.assertFalse((dest / ".t3tots-staging").exists())
+
+    def test_emitted_windows_gh_script_runs_parallel_jobs_under_pwsh(self):
+        pwsh = shutil.which("pwsh") or shutil.which("powershell")
+        if not pwsh or os.name != "nt": self.skipTest("needs pwsh on Windows")
+        run(self.f, "box", "--from", str(ROOT), dst=self.dst)
+        shimdir = self.tmp / "shim"; shimdir.mkdir()
+        (shimdir / "gh.cmd").write_bytes((
+            "@echo off\r\n"
+            'for /f "tokens=4,* delims=/" %%a in ("%~2") do set "R=%%b"\r\n'
+            'for /f "tokens=1 delims=?" %%a in ("%R%") do set "F=%%a"\r\n'
+            'set "F=%F:/=\\%"\r\n'
+            f'type "{ROOT}\\%F%"\r\n').encode())  # bytes, not text mode (doubled CRs break cmd parsing); token splits + backslash conversion because %VAR:*x=% substitution and cmd's type with forward slashes both misparse under cmd /c
+        dest = self.tmp / "win-gh"
+        env = {"PATH": str(shimdir) + os.pathsep + os.environ.get("PATH", "")}
+        script = run(self.f, "emit", "windows", dest.as_posix(), "--gh", dst=self.dst, env=env).stdout
+        self.assertIn("Start-Job", script)
+        sp = self.tmp / "emit-gh.ps1"; sp.write_text(script)
+        r = subprocess.run([pwsh, "-NoProfile", "-File", str(sp)], capture_output=True, text=True, timeout=300, env={**os.environ, **env})
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr); self.assertIn("files verified", r.stdout)
+        self.assertEqual(sha((dest / "t3ctl.cmd").read_bytes()), [f["sha256"] for f in TOOLS if f["dest"] == "t3ctl.cmd"][0])
+        self.assertFalse((dest / ".t3tots-staging").exists())
+
     def test_linux_install_chmods_only_what_it_installs(self):
         if not shutil.which("curl"):
             self.skipTest("no curl")
