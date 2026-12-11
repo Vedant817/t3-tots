@@ -112,12 +112,25 @@ def safe_sha(value, what):
     if not isinstance(value, str) or not SAFE_SHA.fullmatch(value):
         sys.exit(f"BAD_MANIFEST: unsafe {what} {value!r} - nothing installed")
     return value
+def safe_tag(tag):  # a release tag becomes a path component (SYNC/<tag>, backup stamps): one component, never a traversal
+    if not isinstance(tag, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}", tag or ""):
+        sys.exit(f"BAD_TAG: unsafe release tag {tag!r} - nothing written")
+    return tag
+def safe_id(sid):  # a skill id from a plan/CLI becomes a path component under LIVE/SYNC: same single-component rule
+    if not isinstance(sid, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}", sid or ""):
+        sys.exit(f"BAD_ID: unsafe skill id {sid!r} - nothing written")
+    return sid
 def tools(m):
     out = []
     for f in m["files"]:
         if f.get("kind", "tool") != "tool": continue
         p = safe_rel(f.get("path"), "path")
         out.append({**f, "path": p, "dest": safe_rel(f.get("dest", p), "dest"), "sha256": safe_sha(f.get("sha256"), "sha256")})
+    seen_paths, seen_dests = set(), set()  # duplicates would silently last-win in install_box's dicts and drop a file
+    for f in out:
+        if f["path"] in seen_paths: sys.exit(f"BAD_MANIFEST: duplicate path {f['path']} - nothing installed")
+        if f["dest"] in seen_dests: sys.exit(f"BAD_MANIFEST: duplicate dest {f['dest']} - nothing installed")
+        seen_paths.add(f["path"]); seen_dests.add(f["dest"])
     return out
 def fetch_many(tag, paths, reader=None):
     rd = reader or (lambda p: fetch(tag, p))
@@ -126,6 +139,7 @@ def fetch_many(tag, paths, reader=None):
     with concurrent.futures.ThreadPoolExecutor(max_workers=min(8, len(paths))) as ex:
         return dict(zip(paths, ex.map(rd, paths)))
 def install_box(tag, mb):
+    tag = safe_tag(tag)
     m = json.loads(mb)
     if m.get("version") != tag: sys.exit(f"MANIFEST_MISMATCH: {tag} manifest says {m.get('version')} - nothing installed")
     want = {f["path"]: [f["dest"], f["sha256"]] for f in tools(m)}
@@ -245,6 +259,7 @@ def merge3(base, yours, theirs):  # your edit and the release's change in one te
     return out + base[pos:]
 pick = lambda o, a, b: (b, True) if a == o else (a, True) if b == o or a == b else (None, False)  # one field, three ways
 def backup(tag, files):  # copies of live skills in a folder of their own -> that folder, or None when there was nothing to copy
+    safe_tag(tag)
     if not files: return None
     root = SYNC / "backups"; root.mkdir(parents=True, exist_ok=True); stamp = f"{tag}-{time.strftime('%Y%m%d-%H%M%S')}"
     for n in range(1000):
@@ -253,10 +268,13 @@ def backup(tag, files):  # copies of live skills in a folder of their own -> tha
         except FileExistsError: continue
     for f in files: shutil.copy(f, d / f"{f.parent.name}.SKILL.md")
     return d
-def rel_skills(tag, src=None):  # the tag's t3-* skills, each verified against that tag's manifest.json
+_MANIFESTS = {}  # tag+src -> parsed manifest: copy_at fetches base skills one at a time, but each tag's manifest is read once
+def rel_skills(tag, src=None, only=None):  # the tag's t3-* skills, each verified against that tag's manifest.json; only=<id> fetches just that one skill (for --diff)
     if src and (src / tag).is_dir(): src = src / tag  # a folder that holds several releases, one per tag
     rd = (lambda p: (src / p).read_bytes()) if src else None
-    m = json.loads((rd or (lambda p: fetch(tag, p)))("manifest.json"))
+    mkey = (tag, str(src))
+    if mkey not in _MANIFESTS: _MANIFESTS[mkey] = json.loads((rd or (lambda p: fetch(tag, p)))("manifest.json"))
+    m = _MANIFESTS[mkey]
     if m.get("version") != tag: sys.exit(f"MANIFEST_MISMATCH: {tag} manifest says {m.get('version')} - nothing written")
     items = []
     for f in [f for f in m["files"] if f.get("kind") == "skill"]:
@@ -264,7 +282,10 @@ def rel_skills(tag, src=None):  # the tag's t3-* skills, each verified against t
         p = safe_rel(f.get("path"), "path")
         want_sha = safe_sha(f.get("sha256"), "sha256")
         sid = dest.split("/")[0]
-        if not sid.startswith("t3-") or dest != sid + "/SKILL.md": continue
+        if not sid.startswith("t3-"): continue
+        if dest != sid + "/SKILL.md": sys.exit(f"BAD_MANIFEST: skill {sid} dest {dest} is not {sid}/SKILL.md - nothing written")  # a multi-file t3 skill must fail loudly here, not silently never reach the box
+        if any(s == sid for s, _, _ in items): sys.exit(f"BAD_MANIFEST: duplicate skill {sid} - nothing written")
+        if only and sid != only: continue  # manifest shape is still validated for every entry above; only the downloads are filtered
         items.append((sid, p, want_sha))
     fetched = fetch_many(tag, [p for _, p, _ in items], reader=rd)
     rel, bad = {}, []
@@ -275,9 +296,11 @@ def rel_skills(tag, src=None):  # the tag's t3-* skills, each verified against t
     if bad: sys.exit("HASH_MISMATCH " + " ".join(bad) + " - nothing written")
     return m, rel
 def skills(tag, write=False, show=None, placeholders=False, base=None, base_src=None):
+    tag = safe_tag(tag)  # before anything reads SYNC/<tag> (the --write path rmtree's it)
     if not LIVE.is_dir():
         print(f"skills: no live skills folder at {LIVE} (not Grok Bot). Other agents: node t3ctl skills install --to <dir>"); return
-    m, rel = rel_skills(tag, SRC)
+    m, rel = rel_skills(tag, SRC, only=show)
+    if show and show not in rel: sys.exit(f"NO_SUCH_SKILL {show} in {tag}")
     if not rel: print(f"skills: {tag} manifest lists no skills (before v1.4.0) - skill sync skipped"); return
     if IT in rel:
         t = rel[IT]; lv = LIVE / IT / "SKILL.md"
@@ -291,11 +314,13 @@ def skills(tag, write=False, show=None, placeholders=False, base=None, base_src=
     boot = base or ((DST / "VERSION").read_text().strip() if (DST / "VERSION").exists() else None)
     if boot == tag: boot = None
     cache = {tag: rel}
-    def copy_at(t, sid):  # this skill as release t shipped it, or None when that release can't be read (too old, private, offline)
-        if t not in cache:
-            try: cache[t] = rel_skills(t, base_src if base_src and (t == boot or (base_src / t).is_dir()) else None)[1]
-            except (SystemExit, OSError, ValueError): cache[t] = {}
-        return cache[t].get(sid)
+    def copy_at(t, sid):  # this skill as release t shipped it, or None when that release can't be read (too old, private, offline); base releases are fetched one skill at a time, not whole
+        if t in cache: return cache[t].get(sid)
+        key = (t, sid)
+        if key not in cache:
+            try: cache[key] = rel_skills(t, base_src if base_src and (t == boot or (base_src / t).is_dir()) else None, only=sid)[1]
+            except (SystemExit, OSError, ValueError): cache[key] = {}
+        return cache[key].get(sid)
     repin = lambda sid, text: pin_fix(text, m, tag) if sid == IT else text  # its pins must be this release's in whatever is saved
     def template_copy(sid, a, b):  # a is exactly what a template shipped: its body, and the description that came with it
         if sealed(sid, a[1], a[2]): return True
@@ -435,7 +460,7 @@ def main():
         need_args(args, 2, "recheck DIR [ID...]")
         out = pathlib.Path(args[1]); plan = json.loads((out / "PLAN.json").read_text("utf-8")); only = set(args[2:]); moved = []
         for e in plan["apply_in_order"] + plan["ask_the_owner"]:
-            f = LIVE / e["id"] / "SKILL.md"
+            f = LIVE / safe_id(e["id"]) / "SKILL.md"
             if (only and e["id"] not in only) or "live" not in e: continue
             if not f.is_file() or digest(e["id"], norm(skill_text(f))) != e["live"]: moved.append(f)
         if not moved: print(f"OK nothing changed since this plan was made ({out})"); sys.exit(0)
@@ -465,8 +490,19 @@ def main():
         if os_ == "windows":
             d = d.replace("%USERPROFILE%", "$env:USERPROFILE"); d = "$env:USERPROFILE" + d[1:] if d.startswith("~") else d
             rows = "\n".join(f"@('{f['path']}','{f['dest']}','{f['sha256']}')," for f in fl).rstrip(",")
-            dl = (f"cmd /c \"gh api `\"{api}$($x[0])?ref={tag}`\" -H `\"Accept: application/vnd.github.raw`\" > `\"$o`\"\"; if ($LASTEXITCODE) {{ throw \"DOWNLOAD_FAILED $($x[0])\" }}"
-                  if GH else "Invoke-WebRequest -UseBasicParsing ($B+$x[0]) -OutFile $o")
+            if GH:  # one authenticated gh subprocess per file, run as parallel jobs; hashes still verified before anything moves
+                dlblock = ("$jobs=@()\n"
+                           "foreach ($x in $L) { $o=Join-Path $T $x[1]; New-Item -ItemType Directory -Force (Split-Path $o) | Out-Null\n"
+                           f"  $jobs += Start-Job -ArgumentList $x[0],$o,'{api}','{tag}' -ScriptBlock {{ param($p,$o,$api,$tag) cmd /c \"gh api `\"$api${{p}}?ref=${{tag}}`\" -H `\"Accept: application/vnd.github.raw`\" > `\"$o`\"\"; if ($LASTEXITCODE) {{ \"DOWNLOAD_FAILED $p\" }} else {{ \"OK $p\" }} }} }}\n"
+                           "$bad=$null; foreach ($j in $jobs) { Wait-Job $j | Out-Null; $r=@(Receive-Job $j); if ($j.State -ne 'Completed' -or $r[0] -notlike 'OK *') { if (-not $bad) { $bad='DOWNLOAD_FAILED'; if ($r[0]) { $bad=$r[0] } } } }\n"
+                           "if ($bad) { Remove-Item -Recurse -Force $T; throw \"$bad - nothing installed\" }\n"
+                           "foreach ($x in $L) { $o=Join-Path $T $x[1]; if ((Get-FileHash -Algorithm SHA256 $o).Hash.ToLower() -ne $x[2]) { Remove-Item -Recurse -Force $T; throw \"HASH_MISMATCH $($x[0]) - nothing installed\" } }")
+            else:  # PS 5.1-compatible async batch: start every download, wait once, then verify hashes before anything moves
+                dlblock = ("$jobs=@()\n"
+                           "foreach ($x in $L) { $o=Join-Path $T $x[1]; New-Item -ItemType Directory -Force (Split-Path $o) | Out-Null\n"
+                           "  $wc=New-Object Net.WebClient; $jobs += [pscustomobject]@{ x=$x; o=$o; t=$wc.DownloadFileTaskAsync($B+$x[0], $o) } }\n"
+                           "try { [Threading.Tasks.Task]::WaitAll(@($jobs | ForEach-Object { $_.t })) } catch { Remove-Item -Recurse -Force $T; throw \"DOWNLOAD_FAILED - nothing installed\" }\n"
+                           "foreach ($j in $jobs) { if ((Get-FileHash -Algorithm SHA256 $j.o).Hash.ToLower() -ne $j.x[2]) { Remove-Item -Recurse -Force $T; throw \"HASH_MISMATCH $($j.x[0]) - nothing installed\" } }")
             print(f"""& ([scriptblock]::Create(@'
 $ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12
 $D="{d}"; $B='{base}'; $T=Join-Path $D '.t3tots-staging'
@@ -474,9 +510,7 @@ if (Test-Path $T) {{ Remove-Item -Recurse -Force $T }}
 $L=@(
 {rows}
 )
-foreach ($x in $L) {{ $o=Join-Path $T $x[1]; New-Item -ItemType Directory -Force (Split-Path $o) | Out-Null
-  {dl}
-  if ((Get-FileHash -Algorithm SHA256 $o).Hash.ToLower() -ne $x[2]) {{ Remove-Item -Recurse -Force $T; throw "HASH_MISMATCH $($x[0]) - nothing installed" }} }}
+{dlblock}
 foreach ($x in $L) {{ $o=Join-Path $D $x[1]; New-Item -ItemType Directory -Force (Split-Path $o) | Out-Null; Move-Item -Force (Join-Path $T $x[1]) $o }}
 Remove-Item -Recurse -Force $T; Set-Content -Encoding ascii (Join-Path $D 'VERSION') '{tag}'
 try {{ $sid=[Security.Principal.WindowsIdentity]::GetCurrent().User.Value; if ($sid) {{ icacls "$D" /inheritance:r /grant:r "*${{sid}}:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" | Out-Null }} }} catch {{}}
@@ -484,7 +518,7 @@ try {{ $sid=[Security.Principal.WindowsIdentity]::GetCurrent().User.Value; if ($
 '@))""")
         else:
             d = f"\"$HOME\"'{d[1:]}'" if d.startswith("~") else f"'{d}'"
-            rows = "\n".join(f"get '{f['path']}' '{f['dest']}' '{f['sha256']}'" for f in fl)
+            rows = "\n".join(f"get '{f['path']}' '{f['dest']}' '{f['sha256']}' & pids=\"$pids $!\"" for f in fl)  # all downloads in flight at once; the wait loop below fails the install if any of them did
             ex = " ".join(f'"$D/{p}"' for p in ("t3ctl", "t3listen", "t3ui") if any(f["dest"] == p for f in fl))
             mv = " ".join(f'"{f["dest"]}"' for f in fl)
             dl = (f'gh api "{api}$1?ref={tag}" -H "Accept: application/vnd.github.raw" > "$T/$2"' if GH else
@@ -495,8 +529,10 @@ D={d}; B='{base}'; T="$D/.t3tots-staging"; rm -rf "$T"; mkdir -p "$T"
 if command -v sha256sum >/dev/null 2>&1; then H='sha256sum'; else H='shasum -a 256'; fi
 get() {{ mkdir -p "$T/$(dirname "$2")"
   {dl}
-  [ "$($H "$T/$2" | cut -d' ' -f1)" = "$3" ] || {{ echo "HASH_MISMATCH $1 - nothing installed"; rm -rf "$T"; exit 1; }}; }}
+  [ "$($H "$T/$2" | cut -d' ' -f1)" = "$3" ] || {{ echo "HASH_MISMATCH $1 - nothing installed"; return 1; }}; }}
+pids=""
 {rows}
+for p in $pids; do wait $p || {{ rm -rf "$T"; exit 1; }}; done
 for f in {mv}; do mkdir -p "$D/$(dirname "$f")"; mv -f "$T/$f" "$D/$f"; done
 chmod +x {ex}; rm -rf "$T"; echo '{tag}' > "$D/VERSION"
 echo "OK {tag}: {len(fl)} files verified in $D"
