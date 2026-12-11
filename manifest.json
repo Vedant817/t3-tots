@@ -12,8 +12,8 @@
    "path": "tools/t3q.py",
    "dest": "t3q.py",
    "kind": "tool",
-   "bytes": 36448,
-   "sha256": "9767c2afdfee1af0821b99041a07e39e7c2aec7b0a1ea60bc5a5c04cdc98b124",
+   "bytes": 45224,
+   "sha256": "a35c1728c4acbaa622fdc2003972f0b2e24d8bf62af4d99f8093e9b5001c9949",
    "targets": [
     "macos",
     "linux",
@@ -26,8 +26,8 @@
    "path": "tools/thread-match.js",
    "dest": "thread-match.js",
    "kind": "tool",
-   "bytes": 10085,
-   "sha256": "be6089ae60f0b150582b118f81125d01fad39241251f5418ed390b198d35e28c",
+   "bytes": 12300,
+   "sha256": "7a753c882871b09c0e4dfeb6edf2014843689f6985438990f2811a62ecd05dbe",
    "targets": [
     "macos",
     "linux",
@@ -40,8 +40,8 @@
    "path": "tools/t3ctl",
    "dest": "t3ctl",
    "kind": "tool",
-   "bytes": 92436,
-   "sha256": "7e3b18d4779032906a987ff9bdd5ecf7c025688e92538a29336c93b9b6f189f5",
+   "bytes": 97271,
+   "sha256": "46e9df09e79c4ecb2abf5b3b6bb5eb8b47090b7a76599211fca375db006e6623",
    "targets": [
     "macos",
     "linux",
@@ -66,8 +66,8 @@
    "path": "tools/t3listen",
    "dest": "t3listen",
    "kind": "tool",
-   "bytes": 134893,
-   "sha256": "3376b4bc147b0dca19d4cc0585335ac7858df467a4b0c387d1c7e4beda40380c",
+   "bytes": 144119,
+   "sha256": "9c582e782cf13c41a57988b7b8e29963a06c2a721460971a71233e8bf3ced83f",
    "targets": [
     "macos",
     "linux",
@@ -92,8 +92,8 @@
    "path": "tools/export.js",
    "dest": "export.js",
    "kind": "tool",
-   "bytes": 8408,
-   "sha256": "bebff0e5c0b36307d336f897708029d258e5287ccd6843e70c2f71c05959b733",
+   "bytes": 7687,
+   "sha256": "b7f759a1720df84131d1c444edd9abd148685121d5a77e9a8e8050e4cda1c647",
    "targets": [
     "macos",
     "linux",
@@ -106,8 +106,8 @@
    "path": "tools/survey.js",
    "dest": "survey.js",
    "kind": "tool",
-   "bytes": 5697,
-   "sha256": "00fd2629ca3d08dce4f07bd9ad3ff6aab1898e9dbdeaa3b99ce3de69b7682a3c",
+   "bytes": 4851,
+   "sha256": "66f6667cc4fbb17dc357d73452fbb72500f758d2ba97dffeefe96ad475eabe3a",
    "targets": [
     "macos",
     "linux",
@@ -120,8 +120,8 @@
    "path": "tools/t3ui",
    "dest": "t3ui",
    "kind": "tool",
-   "bytes": 1948,
-   "sha256": "221951527b7250375dc97ec63fababa09e693b3af0e5ae1132d42aee67f2b23f",
+   "bytes": 2149,
+   "sha256": "78e339920e909135cb7b3b0acee77032b5ef8887df124cd36962c558db020e9f",
    "targets": [
     "macos",
     "box"
@@ -192,8 +192,8 @@
    "path": "tools/cleanup/scan.py",
    "dest": "cleanup/scan.py",
    "kind": "tool",
-   "bytes": 14424,
-   "sha256": "9b7c5d14a7cb5e420c55e78c449d09d4b455423e50a8b053126a9e4b7f925bb8",
+   "bytes": 19920,
+   "sha256": "7a0055ab4689f71417b71f6383b35723c11185294079ca3e560895791a387104",
    "targets": [
     "macos",
     "linux",
@@ -206,8 +206,8 @@
    "path": "tools/cleanup/make_report.py",
    "dest": "cleanup/make_report.py",
    "kind": "tool",
-   "bytes": 15602,
-   "sha256": "f10379323582d8891c5f1b8963d6b134642d7bba186864ee8164154854788e85",
+   "bytes": 15940,
+   "sha256": "b2de24b41a297578a3734dfc3bfa89e2eda67004f4e0dd9200b6fa0c33f54ebe",
    "targets": [
     "macos",
     "linux",
@@ -283,22 +283,8 @@
    "path": "skills/t3-install-tools/SKILL.md",
    "dest": "t3-install-tools/SKILL.md",
    "kind": "skill",
-   "bytes": 65910,
-   "sha256": "01a1e74d451e2599d859ae1fb6dc0051188c3da1b747dd29f7c2337ae7d620cb"
-  },
-  {
-   "path": "skills/t3-install-tools/SKILL.md",
-   "dest": "t3-install-tools/SKILL.md",
-   "kind": "skill",
-   "bytes": 65258,
-   "sha256": "82c4462b9f575777255dd24dc049bf2aad4203347ac7b1e293551195535b4ff7"
-  },
-  {
-   "path": "skills/t3-install-tools/SKILL.md",
-   "dest": "t3-install-tools/SKILL.md",
-   "kind": "skill",
-   "bytes": 65258,
-   "sha256": "82c4462b9f575777255dd24dc049bf2aad4203347ac7b1e293551195535b4ff7"
+   "bytes": 69467,
+   "sha256": "29672a2ce9570bf09f843a39c1f779d3336e99e9c4687daa38fc8c206bdb7a10"
   },
   {
    "path": "skills/t3-new-thread/SKILL.md",

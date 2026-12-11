@@ -51,22 +51,22 @@ goes to its manifest `dest` (tools/windows/t3ctl.cmd becomes t3ctl.cmd)."""
 import concurrent.futures, difflib, hashlib, json, os, pathlib, re, shutil, sys, time, unicodedata, urllib.error, urllib.request
 REPO = "Deepusleepy/t3-tots"; PIN = "v1.5.7"
 PINNED = {
- "tools/t3q.py": ["t3q.py", "9767c2afdfee1af0821b99041a07e39e7c2aec7b0a1ea60bc5a5c04cdc98b124"],
- "tools/thread-match.js": ["thread-match.js", "be6089ae60f0b150582b118f81125d01fad39241251f5418ed390b198d35e28c"],
- "tools/t3ctl": ["t3ctl", "9e2db236dbff69bd3f6c7b7ed975012ebd57fd623117721cc80781f2a6ee39e6"],
+ "tools/t3q.py": ["t3q.py", "a35c1728c4acbaa622fdc2003972f0b2e24d8bf62af4d99f8093e9b5001c9949"],
+ "tools/thread-match.js": ["thread-match.js", "7a753c882871b09c0e4dfeb6edf2014843689f6985438990f2811a62ecd05dbe"],
+ "tools/t3ctl": ["t3ctl", "46e9df09e79c4ecb2abf5b3b6bb5eb8b47090b7a76599211fca375db006e6623"],
  "tools/windows/t3ctl.cmd": ["t3ctl.cmd", "b53d3a36313f6d78c4feeba028823c836b3e64e3b42a5b33ea4a6fe73be30d6e"],
- "tools/t3listen": ["t3listen", "3376b4bc147b0dca19d4cc0585335ac7858df467a4b0c387d1c7e4beda40380c"],
+ "tools/t3listen": ["t3listen", "9c582e782cf13c41a57988b7b8e29963a06c2a721460971a71233e8bf3ced83f"],
  "tools/windows/t3listen.cmd": ["t3listen.cmd", "2a818c7c0471268de6b065ac20e08ff849a6262d07752160ee651a29286abcf5"],
- "tools/export.js": ["export.js", "bebff0e5c0b36307d336f897708029d258e5287ccd6843e70c2f71c05959b733"],
- "tools/survey.js": ["survey.js", "00fd2629ca3d08dce4f07bd9ad3ff6aab1898e9dbdeaa3b99ce3de69b7682a3c"],
- "tools/t3ui": ["t3ui", "221951527b7250375dc97ec63fababa09e693b3af0e5ae1132d42aee67f2b23f"],
+ "tools/export.js": ["export.js", "b7f759a1720df84131d1c444edd9abd148685121d5a77e9a8e8050e4cda1c647"],
+ "tools/survey.js": ["survey.js", "66f6667cc4fbb17dc357d73452fbb72500f758d2ba97dffeefe96ad475eabe3a"],
+ "tools/t3ui": ["t3ui", "78e339920e909135cb7b3b0acee77032b5ef8887df124cd36962c558db020e9f"],
  "tools/macos/ui-dump.applescript": ["ui-dump.applescript", "c27003dd85b3ff3a67163b598d4afad1c1d09629f8f6ff5370bd1d69f5f16db1"],
  "tools/macos/ui-menuitem.applescript": ["ui-menuitem.applescript", "58280f8b42140398d98481549abb1a99cd5d83457e41cd53553813687732b111"],
  "tools/macos/ui-model.applescript": ["ui-model.applescript", "518c532b196b75ac68268ac7276ce35bed22953958d27730fb61c12317a146ae"],
  "tools/macos/ui-press.applescript": ["ui-press.applescript", "2f53685d1eaac38d3e8b68e33d861d3c4297f57d8b30a56229392ed6a78ff858"],
  "tools/macos/ui-type.applescript": ["ui-type.applescript", "f1ca66a2352ad71fdcd213d11a5eb0ba8668f35511050d66901d542106e44125"],
- "tools/cleanup/scan.py": ["cleanup/scan.py", "9b7c5d14a7cb5e420c55e78c449d09d4b455423e50a8b053126a9e4b7f925bb8"],
- "tools/cleanup/make_report.py": ["cleanup/make_report.py", "f10379323582d8891c5f1b8963d6b134642d7bba186864ee8164154854788e85"],
+ "tools/cleanup/scan.py": ["cleanup/scan.py", "7a0055ab4689f71417b71f6383b35723c11185294079ca3e560895791a387104"],
+ "tools/cleanup/make_report.py": ["cleanup/make_report.py", "b2de24b41a297578a3734dfc3bfa89e2eda67004f4e0dd9200b6fa0c33f54ebe"],
  "tools/report/report.py": ["report/report.py", "fd11d8b2e03016490504d54864b5b07b60bf002bc644ce1ee194e23d71e72a9f"]
 }
 DST = pathlib.Path(os.environ.get("T3TOTS_DST", "/workspace/t3-tots-tools"))
