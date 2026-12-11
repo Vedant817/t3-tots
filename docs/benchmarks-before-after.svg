@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="618" viewBox="0 0 1080 618" font-family="Segoe UI,Arial,sans-serif">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="24" y="34" font-size="21" font-weight="bold" fill="#111">t3-tots before/after benchmarks (log scale, seconds)</text>
+<text x="24" y="56" font-size="12" fill="#555">main @ v1.5.7 (058ff70) vs stacked PRs; this machine, medians of 3-5 runs. Each row: grey = before, blue = after.</text>
+<text x="24" y="91" font-size="13" fill="#222">t3ctl files-regex 200KB slash-dense</text>
+<rect x="330" y="78" width="513" height="13" fill="#9aa3ab"/>
+<text x="849" y="89" font-size="11" fill="#555">75s</text>
+<rect x="330" y="93" width="55" height="13" fill="#2563eb"/>
+<text x="391" y="104" font-size="11" fill="#1d4ed8">26ms (2869.2x) quadratic -> linear</text>
+<text x="24" y="135" font-size="13" fill="#222">t3q overview, unindexed 2k threads</text>
+<rect x="330" y="122" width="466" height="13" fill="#9aa3ab"/>
+<text x="802" y="133" font-size="11" fill="#555">33s</text>
+<rect x="330" y="137" width="251" height="13" fill="#2563eb"/>
+<text x="587" y="148" font-size="11" fill="#1d4ed8">790ms (41.6x) grouped joins</text>
+<text x="24" y="179" font-size="13" fill="#222">t3q waiting, unindexed 2k threads</text>
+<rect x="330" y="166" width="468" height="13" fill="#9aa3ab"/>
+<text x="804" y="177" font-size="11" fill="#555">34s</text>
+<rect x="330" y="181" width="256" height="13" fill="#2563eb"/>
+<text x="592" y="192" font-size="11" fill="#1d4ed8">860ms (39.3x) grouped joins</text>
+<text x="24" y="223" font-size="13" fill="#222">t3q projects, unindexed 2k threads</text>
+<rect x="330" y="210" width="430" height="13" fill="#9aa3ab"/>
+<text x="766" y="221" font-size="11" fill="#555">18s</text>
+<rect x="330" y="225" width="224" height="13" fill="#2563eb"/>
+<text x="560" y="236" font-size="11" fill="#1d4ed8">490ms (35.9x) grouped joins</text>
+<text x="24" y="267" font-size="13" fill="#222">t3q thread fuzzy, unindexed 2k</text>
+<rect x="330" y="254" width="429" height="13" fill="#9aa3ab"/>
+<text x="765" y="265" font-size="11" fill="#555">17s</text>
+<rect x="330" y="269" width="234" height="13" fill="#2563eb"/>
+<text x="570" y="280" font-size="11" fill="#1d4ed8">580ms (29.9x) two-phase scoring</text>
+<text x="24" y="311" font-size="13" fill="#222">t3listen startup stall (1.2s reads)</text>
+<rect x="330" y="298" width="387" height="13" fill="#9aa3ab"/>
+<text x="723" y="309" font-size="11" fill="#555">8.37s</text>
+<rect x="330" y="313" width="279" height="13" fill="#2563eb"/>
+<text x="615" y="324" font-size="11" fill="#1d4ed8">1.27s (6.6x) parallel reconcile + lanes</text>
+<text x="24" y="355" font-size="13" fill="#222">t3listen lane: B behind A's 1.5s read</text>
+<rect x="330" y="342" width="290" height="13" fill="#9aa3ab"/>
+<text x="626" y="353" font-size="11" fill="#555">1.54s</text>
+<rect x="330" y="357" width="153" height="13" fill="#2563eb"/>
+<text x="489" y="368" font-size="11" fill="#1d4ed8">144ms (10.7x) per-thread lanes</text>
+<text x="24" y="399" font-size="13" fill="#222">scan.py 200k files, --jobs 4</text>
+<rect x="330" y="386" width="480" height="13" fill="#9aa3ab"/>
+<text x="816" y="397" font-size="11" fill="#555">42s</text>
+<rect x="330" y="401" width="456" height="13" fill="#2563eb"/>
+<text x="792" y="412" font-size="11" fill="#1d4ed8">28s (1.5x) single-root parallel</text>
+<text x="24" y="443" font-size="13" fill="#222">emit install vs 150ms/req server</text>
+<rect x="330" y="430" width="390" height="13" fill="#9aa3ab"/>
+<text x="726" y="441" font-size="11" fill="#555">8.84s</text>
+<rect x="330" y="445" width="365" height="13" fill="#2563eb"/>
+<text x="701" y="456" font-size="11" fill="#1d4ed8">5.73s (1.5x) parallel downloads</text>
+<text x="24" y="487" font-size="13" fill="#222">install_test.py suite (approx)</text>
+<rect x="330" y="474" width="524" height="13" fill="#9aa3ab"/>
+<text x="860" y="485" font-size="11" fill="#555">90s</text>
+<rect x="330" y="489" width="492" height="13" fill="#2563eb"/>
+<text x="828" y="500" font-size="11" fill="#1d4ed8">52s (1.7x) in-process fetcher harness</text>
+<text x="24" y="531" font-size="13" fill="#222">survey e2e 20k threads</text>
+<rect x="330" y="518" width="224" height="13" fill="#9aa3ab"/>
+<text x="560" y="529" font-size="11" fill="#555">490ms</text>
+<rect x="330" y="533" width="215" height="13" fill="#2563eb"/>
+<text x="551" y="544" font-size="11" fill="#1d4ed8">418ms (1.2x) fused loops (startup-bound)</text>
+<text x="24" y="575" font-size="13" fill="#222">t3q help, 100k started entries</text>
+<rect x="330" y="562" width="211" height="13" fill="#9aa3ab"/>
+<text x="547" y="573" font-size="11" fill="#555">389ms</text>
+<rect x="330" y="577" width="179" height="13" fill="#2563eb"/>
+<text x="515" y="588" font-size="11" fill="#1d4ed8">225ms (1.7x) lazy started load</text>
+<line x1="330" y1="70" x2="330" y2="592" stroke="#e5e7eb"/>
+<text x="322" y="608" font-size="10" fill="#888">10ms</text>
+<line x1="462" y1="70" x2="462" y2="592" stroke="#e5e7eb"/>
+<text x="454" y="608" font-size="10" fill="#888">100ms</text>
+<line x1="595" y1="70" x2="595" y2="592" stroke="#e5e7eb"/>
+<text x="587" y="608" font-size="10" fill="#888">1.00s</text>
+<line x1="728" y1="70" x2="728" y2="592" stroke="#e5e7eb"/>
+<text x="720" y="608" font-size="10" fill="#888">10s</text>
+<line x1="860" y1="70" x2="860" y2="592" stroke="#e5e7eb"/>
+<text x="852" y="608" font-size="10" fill="#888">100s</text>
+</svg>
